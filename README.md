@@ -46,3 +46,14 @@ Create a PostHog project, enable **Cookieless tracking** in its Web analytics se
 In PostHog, use **Web analytics** for visitors, pages, and sources. Location data is available for consenting visits. Create an insight for each custom event (`project_opened`, `contact_clicked`, `outbound_link_clicked`, `research_finding_opened`, `research_chart_downloaded`, `research_exported`) and add useful ones to a dashboard. Filter out your own visits in PostHog's project settings.
 
 For Google Search Console, add the verified production domain as a **Domain property** and add Google's DNS TXT record at the domain provider. This includes all subdomains and protocols. If DNS access is unavailable, create a **URL-prefix property** for the exact production URL and set `GOOGLE_SITE_VERIFICATION` to the `content` value of Google's HTML verification tag, then deploy before clicking **Verify**. Submit the existing `/sitemap.xml` in Search Console after verification. The verification value should remain configured so Google can recheck ownership.
+
+## Research publication flag
+
+`RESEARCH_PUBLIC` defaults to `false`. Until publication, `/research` shows a Coming soon page while the paper awaits publication, is excluded from the sitemap, and the dashboard is excluded from browser bundles. Survey workbooks live in `private/research`, outside `public`; their `/data/*.xlsx` routes return 404 while locked.
+
+To publish, set `RESEARCH_PUBLIC=true`, rebuild, and deploy the new `out/` directory. Changing the environment alone does not update a static deployment. Redeploy the locked build to remove any previously published files; this cannot revoke copies already downloaded. Local development also defaults to locked.
+
+After a locked build, run `node scripts/verify-research-lock.mjs` to verify flag defaults and check the exported files for research workbooks and dashboard findings.
+
+
+The private workbook directory is ignored by Git. Supply the approved workbooks in the build environment when enabling publication.

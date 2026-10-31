@@ -1,4 +1,4 @@
-type Props = { eyebrow: string; title: React.ReactNode; intro: string; aside?: React.ReactNode; className?: string };
+type Props = { eyebrow: string; title: React.ReactNode; intro?: string; aside?: React.ReactNode; className?: string };
 
 export function PageHeader({ eyebrow, title, intro, aside, className }: Props) {
   return (
@@ -7,10 +7,11 @@ export function PageHeader({ eyebrow, title, intro, aside, className }: Props) {
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
       </div>
-      <div className="page-intro">
-        <p>{intro}</p>
+      {intro || aside ? <div className="page-intro">
+        {intro ? <p>{intro}</p> : null}
         {aside}
-      </div>
+      </div> : null}
     </header>
   );
 }
+
