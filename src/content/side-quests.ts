@@ -54,7 +54,7 @@ export const sideQuests: SideQuest[] = [
     title: "INO.30NA · Young Innovators Program",
     description: "Completed ICT Hub’s five-week education program in innovation and innovation management, covering customer problems, solution development, and sustainable business models.",
     tags: ["Innovation", "Education", "Entrepreneurship"],
-    links: [{ label: "About the program", href: "https://inozona.rs/about/" }],
+    links: [{ label: "INO.30NA at ICT Hub", href: "https://www.icthub.rs/en/article/why-ict-hub-2" }],
   },
   {
     date: "August 2022",
@@ -68,6 +68,6 @@ export const sideQuests: SideQuest[] = [
     title: "Artificial Intelligence BattleGround v2.0",
     description: "Served on the topic team and helped build the competition application used by participants to create and test bots against one another in a prepared game environment.",
     tags: ["AI", "Organizing", "Competition"],
-    links: [{ label: "View the event", href: "https://www.facebook.com/events/rektorat-univerziteta-novi-sad/artificial-intelligence-battleground-v20/356004412961250/?locale=ko_KR" }],
+    links: [{ label: "About the hackathon", href: "https://bestns.org.rs/projekti/" }],
   },
 ];

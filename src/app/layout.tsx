@@ -10,6 +10,13 @@ import "./globals.css";
 const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-mono", display: "swap" });
 
+const socialImage = {
+  url: "/ajder-social.jpg",
+  width: 1200,
+  height: 630,
+  alt: "AJDER dragon mark and wordmark",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "AJDER", template: "%s - AJDER" },
@@ -23,8 +30,14 @@ export const metadata: Metadata = {
     type: "website", locale: "en_US", siteName: "AJDER",
     title: "AJDER",
     description: "Software, research, and professional side quests by Milan Ajder.",
+    images: [{ ...socialImage, type: "image/jpeg" }],
   },
-  twitter: { card: "summary_large_image", title: "AJDER", description: "Software, research, and professional side quests by Milan Ajder." },
+  twitter: {
+    card: "summary_large_image",
+    title: "AJDER",
+    description: "Software, research, and professional side quests by Milan Ajder.",
+    images: [socialImage],
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, colorScheme: "dark", themeColor: "#111411" };
