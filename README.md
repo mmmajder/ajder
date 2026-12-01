@@ -47,13 +47,14 @@ In PostHog, use **Web analytics** for visitors, pages, and sources. Location dat
 
 For Google Search Console, add the verified production domain as a **Domain property** and add Google's DNS TXT record at the domain provider. This includes all subdomains and protocols. If DNS access is unavailable, create a **URL-prefix property** for the exact production URL and set `GOOGLE_SITE_VERIFICATION` to the `content` value of Google's HTML verification tag, then deploy before clicking **Verify**. Submit the existing `/sitemap.xml` in Search Console after verification. The verification value should remain configured so Google can recheck ownership.
 
-## Research publication flag
+## Research publication
 
-`RESEARCH_PUBLIC` defaults to `false`. Until publication, `/research` shows a Coming soon page while the paper awaits publication, is excluded from the sitemap, and the dashboard is excluded from browser bundles. Survey workbooks live in `private/research`, outside `public`; their `/data/*.xlsx` routes return 404 while locked.
+The research dashboard is public at `/research`, uses indexable metadata, and is included in the sitemap. Its approved workbooks are exported below `/r/is26-92-7f4c2d9a/data`, the same data path used by the conference view.
 
-To publish, set `RESEARCH_PUBLIC=true`, rebuild, and deploy the new `out/` directory. Changing the environment alone does not update a static deployment. Redeploy the locked build to remove any previously published files; this cannot revoke copies already downloaded. Local development also defaults to locked.
+For IS'26, the dashboard also remains available at the unlisted route `/r/is26-92-7f4c2d9a`. The conference route stays out of the sitemap and uses `noindex` metadata. This is link-only access, not authentication: anyone who receives the URL can open or share it.
 
-After a locked build, run `node scripts/verify-research-lock.mjs` to verify flag defaults and check the exported files for research workbooks and dashboard findings.
+The QR destination is `https://ajder.dev/r/is26-92-7f4c2d9a?utm_source=is26&utm_medium=qr&utm_campaign=paper_92`. The UTM parameters support analytics but do not provide access control.
 
+After a build, run `pnpm verify:research-public` to verify the public page, indexable metadata, sitemap entry, and exported workbooks. Run `pnpm verify:research-is26` to verify the unlisted conference page and its `noindex` metadata.
 
-The private workbook directory is ignored by Git. Supply the approved workbooks in the build environment when enabling publication.
+The source workbook directory is ignored by Git. Supply the approved workbooks in the build environment before running the data preparation script and production build.

@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "prepare:research-data": "node scripts/prepare-research-data.mjs",
+    "verify:research-public": "node scripts/verify-research-public.mjs",
+    "verify:research-is26": "node scripts/verify-research-is26.mjs",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit"

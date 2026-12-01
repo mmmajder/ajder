@@ -1,7 +1,7 @@
 {
   "findings": [],
   "mode": "strict",
-  "projectRoot": "C:\\Users\\Korisnik\\Desktop\\Milan\\Ajder",
+  "projectRoot": "/Users/milanajder/milan-priv/conference/ajder",
   "schemaVersion": 1,
   "summary": {
     "errors": 0,

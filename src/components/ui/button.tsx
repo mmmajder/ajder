@@ -24,9 +24,10 @@ function Button({
   className,
   variant,
   size,
+  onClick,
   ...props
 }: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants>) {
-  return <button data-slot="button" className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  return <button data-slot="button" className={cn(buttonVariants({ variant, size }), className)} onClick={onClick} {...props} />;
 }
 
 export { Button, buttonVariants };

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { HistoryLog } from "@/components/history-log";
 import { profile } from "@/content/profile";
 
 export const metadata: Metadata = { title: "About Milan Ajder", description: `${profile.name} is a software engineer based in ${profile.location}.` };
@@ -11,10 +13,13 @@ export default function AboutPage() {
       <PageHeader eyebrow="" title="Hi, I'm Milan." intro={profile.bio} className="about-hero" />
       <section className="shell profile-grid">
         <aside className="profile-card">
-          <img
-            src="/profile.jpeg"
+          <Image
+            src="/profile-v2.jpeg"
             alt={profile.name}
             className="profile-image"
+            width={1254}
+            height={1254}
+            priority
           />
 
           <dl>
@@ -48,6 +53,7 @@ export default function AboutPage() {
           <section><p className="eyebrow">Selected technologies</p><ul className="system-cloud">{profile.technologies.map((item) => <li key={item}>{item}</li>)}</ul></section>
         </div>
       </section>
+      <HistoryLog />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { projects } from "@/content/projects";
@@ -29,15 +30,17 @@ export default function WorkPage() {
       <section className="shell records" aria-label="Selected projects">
         <div className="records-heading"><p className="eyebrow">Projects / Selected systems</p><h2>Selected work.</h2></div>
         {projects.map((project) => (
-          <Link href={`/work/${project.slug}`} className="record-row" key={project.slug} data-analytics-project={project.slug}>
-            <div className="record-meta">
-              <span className="mono">{project.id}</span>
-              <span className="record-period">{project.period}</span>
-            </div>
-            <div><h2>{project.title}</h2><p>{project.summary}</p></div>
-            <ul aria-label="Technologies">{project.systems.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>
-            <ArrowUpRight aria-hidden="true" size={22} />
-          </Link>
+          <ViewTransition name={`work-${project.slug}`} share="work-card-morph" default="none" key={project.slug}>
+            <Link href={`/work/${project.slug}`} className="record-row" data-analytics-project={project.slug}>
+              <div className="record-meta">
+                <span className="mono">{project.id}</span>
+                <span className="record-period">{project.period}</span>
+              </div>
+              <div><h2>{project.title}</h2><p>{project.summary}</p></div>
+              <ul aria-label="Technologies">{project.systems.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>
+              <ArrowUpRight aria-hidden="true" size={22} />
+            </Link>
+          </ViewTransition>
         ))}
       </section>
       <section className="shell work-overview" aria-labelledby="experience-title">

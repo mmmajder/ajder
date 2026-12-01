@@ -1,11 +1,23 @@
 export type LinkItem = { label: string; href: string };
 
+export type SideQuestVisual =
+  | "research"
+  | "aws"
+  | "bikovic"
+  | "sia"
+  | "parkup"
+  | "bold"
+  | "ino"
+  | "best"
+  | "aibg";
+
 export type SideQuest = {
   date: string;
   title: string;
   description: string;
   tags: string[];
   links: LinkItem[];
+  visual: SideQuestVisual;
 };
 
 export type Project = {

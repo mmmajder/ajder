@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { projects } from "@/content/projects";
 
 export function generateStaticParams() { return projects.map(({ slug }) => ({ slug })); }
@@ -19,7 +20,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   return (
     <article className="case-study shell">
       <Link className="back-link" href="/work"><ArrowLeft aria-hidden="true" size={17} /> All work</Link>
-      <header className="case-head"><p className="eyebrow">{project.id}</p><h1>{project.title}</h1><p>{project.summary}</p></header>
+      <ViewTransition name={`work-${project.slug}`} share="work-card-morph" default="none">
+        <header className="case-head"><p className="eyebrow">{project.id}</p><h1>{project.title}</h1><p>{project.summary}</p></header>
+      </ViewTransition>
       <dl className="spec-strip">
         <div><dt>Role</dt><dd>{project.role}</dd></div>
         <div><dt>System</dt><dd>{project.system}</dd></div>

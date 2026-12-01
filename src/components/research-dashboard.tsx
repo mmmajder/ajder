@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import posthog from 'posthog-js';
 import {
   ArrowDownToLine,
@@ -8,8 +9,6 @@ import {
   BarChart3,
   Check,
   ChevronDown,
-  Database,
-  FileSpreadsheet,
   Filter,
   RefreshCw,
   Search,
@@ -25,6 +24,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import ResearchLoading from '@/components/research-loading';
+import styles from './research-dashboard.module.css';
 import {
   categories,
   csvCell,
@@ -44,7 +44,13 @@ import {
   waveNames,
 } from '@/lib/survey';
 
-const colors = ['#4164e8', '#109886'];
+const colors = ['#78a995', '#58d8aa'];
+const questionTabs = [
+  'All questions',
+  'Shared questions',
+  'Single-wave questions',
+  'Open responses',
+];
 const trackResearch = (event: string, properties: Record<string, string>) => {
   if (process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST) {
     posthog.capture(event, properties);
@@ -104,6 +110,89 @@ function Legend() {
         August / September
       </span>
     </div>
+  );
+}
+
+function FilterControls({
+  allRows,
+  filters,
+  onClear,
+  onClose,
+  onToggle,
+  titleId,
+}: {
+  allRows: Row[];
+  filters: Filters;
+  onClear: () => void;
+  onClose?: () => void;
+  onToggle: (id: string, value: string) => void;
+  titleId?: string;
+}) {
+  const active = Object.values(filters).reduce((total, values) => total + values.length, 0);
+
+  return (
+    <>
+      <div className="filter-title">
+        <span id={titleId}>
+          <Filter size={17} /> Sample filters{' '}
+          {active > 0 && <b>{active}</b>}
+        </span>
+        <div className="filter-actions">
+          <button className="text-button" onClick={onClear}>
+            Clear
+          </button>
+          {onClose && (
+            <button className="text-button mobile-filter-close" onClick={onClose}>
+              <X size={15} /> Close
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="filter-intro">The same criteria apply to both waves.</p>
+      {filterDefs.map(({ q, label }, i) => {
+        const opts = categories(q, allRows);
+        return (
+          <details
+            key={q.id}
+            className="filter-section"
+            open={i < 3 ? true : undefined}
+          >
+            <summary>
+              {label}
+              {!!filters[q.id]?.length && <b>{filters[q.id].length}</b>}
+              <ChevronDown size={15} />
+            </summary>
+            <div className="filter-options">
+              {opts.map((value) => (
+                <label className="check-label" key={value}>
+                  <Checkbox
+                    checked={(filters[q.id] ?? []).includes(value)}
+                    onCheckedChange={() => onToggle(q.id, value)}
+                  />
+                  <span>{value}</span>
+                  <small>
+                    {
+                      allRows.filter((row) =>
+                        q.kind === 'multi'
+                          ? row[q.id]?.includes(value)
+                          : row[q.id] === value,
+                      ).length
+                    }
+                  </small>
+                </label>
+              ))}
+            </div>
+          </details>
+        );
+      })}
+      <div className="filter-note">
+        <strong>How are filters combined?</strong>
+        <p>
+          Multiple choices in one group use “or”. Different groups are combined
+          with “and”.
+        </p>
+      </div>
+    </>
   );
 }
 
@@ -434,22 +523,40 @@ function Chart({
   );
 }
 
-export default function Dashboard() {
+// The portal target is mounted once by the root layout.
+const subscribeToHeaderSlot = () => () => { };
+const getHeaderFilterSlot = () => document.getElementById('research-header-filter-slot');
+const getServerHeaderFilterSlot = () => null;
+
+export default function Dashboard({
+  dataPathPrefix = '/data',
+  filterInHeader = false,
+}: {
+  dataPathPrefix?: string;
+  filterInHeader?: boolean;
+}) {
   const [data, setData] = useState<(Dataset | null)[]>([null, null]);
   const [filters, setFilters] = useState<Filters>({});
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState('Shared questions');
+  const [tab, setTab] = useState(questionTabs[0]);
   const [group, setGroup] = useState('All topics');
   const [mode, setMode] = useState('Percentages');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const filterDialogRef = useRef<HTMLDialogElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const headerFilterSlot = useSyncExternalStore(
+    subscribeToHeaderSlot,
+    getHeaderFilterSlot,
+    getServerHeaderFilterSlot,
+  );
   const imported = useRef([false, false]);
   const hashes = useRef(['', '']);
   const refreshing = useRef(false);
   const dataRef = useRef(data);
-  async function refresh(reset = false) {
+  const refresh = useCallback(async (reset = false) => {
     if (refreshing.current) return;
     refreshing.current = true;
     setBusy(true);
@@ -461,7 +568,9 @@ export default function Dashboard() {
         const assetName = w === 0 ? 'januar.xlsx' : 'drugi-talas.xlsx';
         const displayName =
           w === 0 ? 'January.xlsx' : 'August-September.xlsx';
-        const r = await fetch(`/data/${assetName}`, { cache: 'no-store' });
+        const r = await fetch(`${dataPathPrefix}/${assetName}`, {
+          cache: 'no-store',
+        });
         if (!r.ok)
           throw new Error(
             `Could not load ${displayName}. Try again or upload an XLSX file.`,
@@ -490,7 +599,21 @@ export default function Dashboard() {
       refreshing.current = false;
       setBusy(false);
     }
-  }
+  }, [dataPathPrefix]);
+  useEffect(() => {
+    const dialog = filterDialogRef.current;
+    if (!dialog) return;
+
+    if (showFilters && !dialog.open) dialog.showModal();
+    if (!showFilters && dialog.open) dialog.close();
+
+    if (!showFilters) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = previousOverflow;
+    };
+  }, [showFilters]);
   useEffect(() => {
     try {
       const saved = JSON.parse(
@@ -520,42 +643,7 @@ export default function Dashboard() {
       void refresh();
     }, 60000);
     return () => clearInterval(timer);
-  }, []);
-  async function upload(file: File, w: Wave) {
-    setBusy(true);
-    setError('');
-    try {
-      if (!/\.xlsx$/i.test(file.name)) throw new Error('Choose an XLSX file.');
-      const parsed = await parseWorkbook(
-        await file.arrayBuffer(),
-        w,
-        file.name,
-      );
-      const next = [...dataRef.current];
-      parsed.uploaded = true;
-      next[w] = parsed;
-      imported.current[w] = true;
-      setData(next);
-      dataRef.current = next;
-      try {
-        localStorage.setItem(
-          'ai-survey-imports-v1',
-          JSON.stringify(next.map((d, i) => (imported.current[i] ? d : null))),
-        );
-        setStatus(
-          `${file.name}: loaded ${parsed.rows.length} responses. Saved in this browser.`,
-        );
-      } catch {
-        setStatus(
-          'Data loaded for this session. The browser did not allow persistent storage.',
-        );
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'The XLSX file could not be read.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [refresh]);
   const allRows = useMemo(() => data.flatMap((d) => d?.rows ?? []), [data]);
   const rows = useMemo(
     () => data.map((d) => filterRows(d, filters)),
@@ -604,7 +692,7 @@ export default function Dashboard() {
   function openFinding(id: string) {
     trackResearch('research_finding_opened', { question: id });
     setFilters({});
-    setTab('Shared questions');
+    setTab((current) => current === 'All questions' ? current : 'Shared questions');
     setGroup('All topics');
     setQuery('');
     setPendingChart(id);
@@ -620,7 +708,7 @@ export default function Dashboard() {
   ];
   const shown = questions.filter(
     (q) =>
-      (tab === 'Open responses' ? q.kind === 'text' : q.kind !== 'text') &&
+      (tab === 'All questions' || (tab === 'Open responses') === (q.kind === 'text')) &&
       (tab !== 'Shared questions' || q.headers.every(Boolean)) &&
       (tab !== 'Single-wave questions' || !q.headers.every(Boolean)) &&
       (group === 'All topics' ||
@@ -628,9 +716,11 @@ export default function Dashboard() {
         tab === 'Open responses') &&
       normalize(q.label).toLowerCase().includes(normalize(query).toLowerCase()),
   );
-  const ordered = [...shown].sort(
-    (a, b) => Number(b.id === findQ(6).id) - Number(a.id === findQ(6).id),
-  );
+  const firstQuestionId = findQ(6).id;
+  const ordered = [...shown].sort((a, b) => {
+    const textLast = Number(a.kind === 'text') - Number(b.kind === 'text');
+    return textLast || Number(b.id === firstQuestionId) - Number(a.id === firstQuestionId);
+  });
   function toggle(id: string, v: string) {
     setFilters((f) => ({
       ...f,
@@ -684,8 +774,23 @@ export default function Dashboard() {
     );
   }
   if (busy && !allRows.length && !error) return <ResearchLoading />;
+  const filterButton = (
+    <button
+      type="button"
+      ref={filterButtonRef}
+      className={filterInHeader ? 'research-header-filter' : 'button secondary mobile-filter-button'}
+      aria-controls="research-filter-dialog"
+      aria-expanded={showFilters}
+      aria-haspopup="dialog"
+      onClick={() => setShowFilters(true)}
+    >
+      <Filter aria-hidden="true" size={16} />
+      <span>Filters {active || ''}</span>
+    </button>
+  );
   return (
-    <section className="research-dashboard" aria-labelledby="research-dashboard-title">
+    <section className={`${styles.dashboard} research-dashboard`} aria-labelledby="research-dashboard-title">
+      {filterInHeader && headerFilterSlot && createPortal(filterButton, headerFilterSlot)}
       <div className="research-story shell">
         <div className="research-story-kicker mono"><span>RESEARCH / 001</span><span>JANUARY → AUGUST / SEPTEMBER 2026</span></div>
         <h1 id="research-dashboard-title">Two waves.<br /><em>Seven months apart.</em></h1>
@@ -716,7 +821,6 @@ export default function Dashboard() {
       </div>
       <header className="research-dashboard-toolbar shell">
         <div>
-          <span className="mono research-dashboard-id">RESEARCH / 001</span>
           <strong>AI in practice</strong>
           <small>Research among IT professionals</small>
         </div>
@@ -744,80 +848,24 @@ export default function Dashboard() {
         </div>
       </header>
       <div className="workspace">
-        <aside className={`filters-panel ${showFilters ? 'mobile-open' : ''}`}>
-          <div className="filter-title">
-            <span>
-              <Filter size={17} /> Sample filters{' '}
-              {active > 0 && <b>{active}</b>}
-            </span>
-            <button className="text-button" onClick={() => setFilters({})}>
-              Clear
-            </button>
-          </div>
-          <p className="filter-intro">The same criteria apply to both waves.</p>
-          {filterDefs.map(({ q, label }, i) => {
-            const opts = categories(q, allRows);
-            return (
-              <details
-                key={q.id}
-                className="filter-section"
-                open={i < 3 ? true : undefined}
-              >
-                <summary>
-                  {label}
-                  {!!filters[q.id]?.length && <b>{filters[q.id].length}</b>}
-                  <ChevronDown size={15} />
-                </summary>
-                <div className="filter-options">
-                  {opts.map((v) => (
-                    <label className="check-label" key={v}>
-                      <Checkbox
-                        checked={(filters[q.id] ?? []).includes(v)}
-                        onCheckedChange={() => toggle(q.id, v)}
-                      />
-                      <span>{v}</span>
-                      <small>
-                        {
-                          allRows.filter((r) =>
-                            q.kind === 'multi'
-                              ? r[q.id]?.includes(v)
-                              : r[q.id] === v,
-                          ).length
-                        }
-                      </small>
-                    </label>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-          <div className="filter-note">
-            <strong>How are filters combined?</strong>
-            <p>
-              Multiple choices in one group use “or”. Different groups are
-              combined with “and”.
-            </p>
-          </div>
+        <aside id="research-sample-filters" className="filters-panel">
+          <FilterControls
+            allRows={allRows}
+            filters={filters}
+            onClear={() => setFilters({})}
+            onToggle={toggle}
+          />
         </aside>
         <main className="main-content">
           <div className="page-heading">
             <div>
-              <div className="eyebrow">
-                RESEARCH RESULTS <span className="live-dot" /> XLSX DATA
-              </div>
               <h2 id="research-results-title">Explore the results.</h2>
               <p>
                 Compare how the use of AI assistants differs between two
                 samples.
               </p>
             </div>
-            <button
-              className="button secondary mobile-filter-button"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter size={16} />
-              Filters {active || ''}
-            </button>
+            {!filterInHeader && filterButton}
           </div>
           <div className="summary-grid">
             {data.map((ds, w) => (
@@ -857,71 +905,6 @@ export default function Dashboard() {
               </div>
             </section>
           </div>
-          {/* <details className="data-panel">
-            <summary>
-              <span>
-                <Database size={17} /> Data sources and updates
-              </span>
-              <span>
-                {busy ? 'Loading…' : 'Upload a new XLSX'}
-                <ChevronDown size={16} />
-              </span>
-            </summary>
-            <div className="data-content">
-              {status && (
-                <output className="upload-status">
-                  {status}
-                </output>
-              )}
-              <p>
-                This local version follows the source Excel files. On the
-                published page, upload a new XLSX below; the replacement is
-                stored only in this browser. Charts are calculated directly
-                from file rows without manually entered results.
-              </p>
-              <div className="upload-grid">
-                {data.map((ds, w) => (
-                  <div className="upload-card" key={w}>
-                    <FileSpreadsheet color={colors[w]} size={24} />
-                    <strong>{waveNames[w]}</strong>
-                    <small>{ds?.name ?? 'No file'}</small>
-                    <label className="button secondary">
-                      Upload XLSX
-                      <input
-                        type="file"
-                        accept=".xlsx"
-                        disabled={busy}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void upload(f, w as Wave);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                    <small>
-                      {ds?.uploaded
-                        ? 'Local replacement in this browser'
-                        : 'Bundled file · checked every 60 seconds'}
-                    </small>
-                  </div>
-                ))}
-              </div>
-              <button
-                className="text-button"
-                disabled={busy}
-                onClick={() => refresh(true)}
-              >
-                Restore bundled XLSX files
-              </button>
-              {data
-                .flatMap((ds) => ds?.warnings ?? [])
-                .map((w, i) => (
-                  <p className="warning" key={i}>
-                    {w}
-                  </p>
-                ))}
-            </div>
-          </details> */}
           {error && (
             <div className="notice error" role="alert">
               {error}
@@ -954,12 +937,7 @@ export default function Dashboard() {
           <div className="results-toolbar">
             <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
               <TabsList variant="line" className="result-tabs">
-                {[
-                  'Shared questions',
-                  'Single-wave questions',
-                  'All questions',
-                  'Open responses',
-                ].map((t) => (
+                {questionTabs.map((t) => (
                   <TabsTrigger value={t} key={t}>
                     {t}
                   </TabsTrigger>
@@ -1054,26 +1032,33 @@ export default function Dashboard() {
               ),
             )
           )}
-          <footer className="method-note">
-            <span className="method-icon">
-              <Check size={18} />
-            </span>
-            <div>
-              <strong>About this comparison</strong>
-              <p>
-                The waves represent independent samples rather than the same
-                people over time. Differences are descriptive and do not
-                establish causality or statistical significance. Δ is August /
-                September minus January in percentage points. Blank responses
-                are excluded from each question&apos;s denominator. The 25–29 and
-                30–34 age groups remain separate; Cyrillic entries and selected
-                field-of-work synonyms are harmonized. Questions are matched by
-                wording regardless of column order.
-              </p>
-            </div>
-          </footer>
         </main>
       </div>
+      <dialog
+        ref={filterDialogRef}
+        id="research-filter-dialog"
+        className="filter-dialog"
+        aria-labelledby="research-filter-dialog-title"
+        onCancel={() => setShowFilters(false)}
+        onClose={() => {
+          setShowFilters(false);
+          filterButtonRef.current?.focus({ preventScroll: true });
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setShowFilters(false);
+        }}
+      >
+        <div className="filter-dialog-scroll">
+          <FilterControls
+            allRows={allRows}
+            filters={filters}
+            onClear={() => setFilters({})}
+            onClose={() => setShowFilters(false)}
+            onToggle={toggle}
+            titleId="research-filter-dialog-title"
+          />
+        </div>
+      </dialog>
     </section>
   );
 }

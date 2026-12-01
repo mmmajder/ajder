@@ -350,7 +350,9 @@ export async function parseWorkbook(
     name,
     range: dates.length
       ? `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}`
-      : 'Dates unavailable',
+      : wave === 0
+        ? 'January 2026'
+        : 'August – September 2026',
     loaded: new Date().toISOString(),
     warnings,
     available: available.map((q) => q.id),

@@ -195,7 +195,7 @@ export const projects: Project[] = [
   {
     slug: "bachelors-thesis-app",
     id: "PROJECT / 009",
-    title: "My bachelor’s thesis app",
+    title: "Social fitness app for Android",
     summary: "An Android fitness and social application, documented as a technical case study.",
     role: "Android developer",
     period: "Jun - Aug 2023",
