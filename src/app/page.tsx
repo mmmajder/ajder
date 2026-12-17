@@ -125,12 +125,12 @@ export default function Home() {
             <ArrowUpRight aria-hidden="true" size={18} />
           </Link>
 
-          <a className="aurora-card aurora-small-card aurora-certification-card" href="https://www.credly.com/badges/3e46501c-9209-42e0-b422-f46b2f077aea/linked_in_profile" target="_blank" rel="noreferrer">
-            <p className="aurora-kicker">05 / Certification</p>
-            <div><strong>AWS</strong></div>
-            <p>Developer – Associate</p>
+          <Link className="aurora-card aurora-small-card aurora-certification-card" href="/about#certification">
+            <p className="aurora-kicker">05 / Certifications</p>
+            <div><strong>{profile.certifications.length}×</strong><span>AWS Certified</span></div>
+            <p>Solutions Architect &amp; Developer</p>
             <ArrowUpRight aria-hidden="true" size={18} />
-          </a>
+          </Link>
 
           <Link className="aurora-card aurora-side-card" href="/side-quests">
             <div>

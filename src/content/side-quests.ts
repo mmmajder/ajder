@@ -1,6 +1,19 @@
+import { developerCertification, solutionsArchitectCertification, type Certification } from "./certifications";
 import type { SideQuest } from "./types";
 
+function awsCertificationQuest({ date, title, description, href }: Certification): SideQuest {
+  return {
+    date,
+    title,
+    description,
+    tags: ["Certification", "AWS"],
+    links: [{ label: "View credential", href }],
+    visual: "aws",
+  };
+}
+
 export const sideQuests: SideQuest[] = [
+  awsCertificationQuest(solutionsArchitectCertification),
   {
     date: "2026",
     title: "AI-assisted development survey",
@@ -9,14 +22,7 @@ export const sideQuests: SideQuest[] = [
     links: [{ label: "Open the research", href: "/research" }],
     visual: "research",
   },
-  {
-    date: "April 2025",
-    title: "AWS Certified Developer – Associate",
-    description: "Earned the AWS developer certification covering the development, deployment, and debugging of cloud-based applications.",
-    tags: ["Certification", "AWS"],
-    links: [{ label: "View credential", href: "https://www.credly.com/badges/3e46501c-9209-42e0-b422-f46b2f077aea/linked_in_profile" }],
-    visual: "aws",
-  },
+  awsCertificationQuest(developerCertification),
   {
     date: "March–November 2024",
     title: "Miloš Biković Foundation · Young Talents",

@@ -49,7 +49,18 @@ export default function AboutPage() {
         <div className="profile-content">
           <section className="profile-summary"><p className="eyebrow">A bit about me</p><h2>{profile.intro}</h2>{profile.about.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</section>
           <section><p className="eyebrow">Education</p>{profile.education.map((item) => <div className="profile-entry" key={item.institution}><h3>{item.institution}</h3><p>{item.field}</p><span>{item.studies}</span></div>)}</section>
-          <section id="certification"><p className="eyebrow">Certification</p>{profile.certifications.map((item) => <div className="profile-entry" key={item}><h3>{item}</h3><span>Credential details can be linked when provided.</span></div>)}</section>
+          <section id="certification" aria-labelledby="certification-heading">
+            <p className="eyebrow" id="certification-heading">AWS Certifications</p>
+            {profile.certifications.map((item) => (
+              <div className="profile-entry" key={item.href}>
+                <h3>{item.title}</h3>
+                <p><span>{item.date}</span></p>
+                <a className="text-link" href={item.href} target="_blank" rel="noreferrer" aria-label={`View ${item.title} on Credly`}>
+                  View on Credly <ExternalLink aria-hidden="true" size={15} />
+                </a>
+              </div>
+            ))}
+          </section>
           <section><p className="eyebrow">Selected technologies</p><ul className="system-cloud">{profile.technologies.map((item) => <li key={item}>{item}</li>)}</ul></section>
         </div>
       </section>

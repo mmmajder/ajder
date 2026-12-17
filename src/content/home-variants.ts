@@ -1,3 +1,5 @@
+import { profile } from "./profile";
+
 export const homeSignals = [
   {
     code: "BUILD",
@@ -31,9 +33,9 @@ export const homeEvidence = [
     href: "/work",
   },
   {
-    title: "AWS Developer – Associate",
-    description: "A professional certification connected to cloud application development.",
-    href: "https://www.credly.com/badges/3e46501c-9209-42e0-b422-f46b2f077aea/linked_in_profile",
+    title: `${profile.certifications.length}× AWS Certified`,
+    description: "Solutions Architect – Associate and Developer – Associate.",
+    href: "/about#certification",
   },
   {
     title: "Side quests",

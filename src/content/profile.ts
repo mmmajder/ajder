@@ -1,3 +1,5 @@
+import { developerCertification, solutionsArchitectCertification } from "./certifications";
+
 export const profile = {
   name: "Milan Ajder",
   role: "Software Engineer",
@@ -44,7 +46,7 @@ export const profile = {
       studies: "Bachelor’s and Master’s studies",
     },
   ],
-  certifications: ["AWS Certified Developer – Associate"],
+  certifications: [solutionsArchitectCertification, developerCertification],
   technologies: [
     "React", "Next.js", "TypeScript", "Node.js", "Angular", "Java", "Spring Boot", "Kotlin", "Android", "Jetpack Compose", "Firebase", "Databases", "AWS",
   ],
